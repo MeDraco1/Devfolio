@@ -1,0 +1,8 @@
+node_modules/
+.env*
+!.env.example
+.next/
+out/
+dist/
+.vercel/
+npm-debug.log*

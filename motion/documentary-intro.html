@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920, initial-scale=1">
+<title>Before the World Knows — Draco Documentary Intro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html,body{width:1920px;height:1080px;margin:0;overflow:hidden;background:#07090b;color:#f3f5f5}
+  body{font-family:Inter,Arial,sans-serif}
+  canvas{display:block;width:1920px;height:1080px}
+</style>
+</head>
+<body>
+<canvas id="frame" width="1920" height="1080" aria-label="Animated title sequence for the Draco personal documentary"></canvas>
+<script>
+// Concept: Before the World Knows. The typing line becomes a route, then a timeline,
+// a three-dimensional ridge, a chapter interface, and finally the documentary cover.
+// Render brief: 15 seconds, 120 BPM, 60 fps, monochrome + Draco teal; locked camera.
+(() => {
+  'use strict';
+  const W=1920,H=1080, D=15, BEAT=.5, BAR=2;
+  const C={black:'#07090b',ink:'#f3f5f5',mute:'#aeb5b8',soft:'#697276',line:'#394247',teal:'#55dfd0',deep:'#101518'};
+  const canvas=document.querySelector('#frame'),ctx=canvas.getContext('2d',{alpha:false,desynchronized:true});
+  const D_OUTLINE=[[-260,-250],[-35,-250],[220,-180],[280,0],[220,180],[-35,250],[-260,250]];
+  let photo=null, ready=false;
+  const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+  const mix=(a,b,p)=>a+(b-a)*p;
+  const smooth=(p)=>{p=clamp(p);return p*p*(3-2*p)};
+  const expoOut=(p)=>p>=1?1:1-Math.pow(2,-10*clamp(p));
+  // Critically damped spring: quick arrival, no overshoot or bounce.
+  const spring=(p)=>{p=clamp(p);const q=8*p;return 1-(1+q)*Math.exp(-q)};
+  const beatPulse=(t)=>{const phase=((t%BEAT)+BEAT)%BEAT;return Math.exp(-phase*17)};
+  const line=(x1,y1,x2,y2,color=C.line,width=2)=>{ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()};
+  function spaced(text,x,y,size,color=C.ink,tracking=0,weight=700,align='left'){
+    ctx.save();ctx.font=`${weight} ${size}px Inter,Arial,sans-serif`;ctx.textBaseline='middle';ctx.fillStyle=color;
+    const chars=[...text],width=chars.reduce((sum,ch)=>sum+ctx.measureText(ch).width,0)+Math.max(0,chars.length-1)*tracking;
+    let px=align==='center'?x-width/2:align==='right'?x-width:x;
+    for(const ch of chars){ctx.fillText(ch,px,y);px+=ctx.measureText(ch).width+tracking}
+    ctx.restore();return width;
+  }
+  function word(text,x,y,size,color=C.ink,weight=800,align='left',maxWidth=1500){
+    ctx.save();ctx.font=`${weight} ${size}px Inter,Arial,sans-serif`;ctx.textBaseline='middle';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(text,x,y,maxWidth);ctx.restore();
+  }
+  function directionalWord(text,x,y,size,color,weight,t,velocity){
+    const blur=clamp(Math.abs(velocity)*.006,0,6);
+    if(blur>.5){ctx.save();ctx.globalAlpha=.13;ctx.filter=`blur(${blur.toFixed(2)}px)`;word(text,x-velocity*.018,y,size,color,weight);ctx.restore()}
+    word(text,x,y,size,color,weight);
+  }
+  function mark(x,y,size,rotation=0,depth=0){
+    ctx.save();ctx.translate(x,y);ctx.rotate(rotation);
+    const w=size*.75,h=size,dx=depth;
+    if(dx){ctx.fillStyle=C.teal;ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(-w/2+dx,-h/2-dx*.35);ctx.lineTo(w/2+dx,-h/2-dx*.35);ctx.lineTo(w/2,-h/2);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(w/2,-h/2);ctx.lineTo(w/2+dx,-h/2-dx*.35);ctx.lineTo(w/2+dx,h/2-dx*.35);ctx.lineTo(w/2,h/2);ctx.closePath();ctx.fill()}
+    ctx.strokeStyle=C.ink;ctx.lineWidth=Math.max(4,size*.065);ctx.beginPath();ctx.moveTo(-w/2,-h/2);ctx.lineTo(w*.04,-h/2);ctx.quadraticCurveTo(w/2,-h/2,w/2,0);ctx.quadraticCurveTo(w/2,h/2,w*.04,h/2);ctx.lineTo(-w/2,h/2);ctx.closePath();ctx.stroke();
+    ctx.restore();
+  }
+  function topLabel(left,right,t){
+    spaced(left.toUpperCase(),110,64,15,C.mute,2,600);
+    spaced(right.toUpperCase(),1810,64,15,C.mute,2,600,'right');
+    line(110,98,1810,98,C.line,1.5);
+    const p=clamp(t/D);ctx.fillStyle=C.teal;ctx.fillRect(110,96,1700*p,4);
+  }
+  function bottomBeat(t){
+    const count=Math.floor(t/BEAT)+1, p=(t%BEAT)/BEAT, x=110+(count-1)*58;
+    for(let i=0;i<30;i++){
+      const xx=110+i*58,active=i<count-1;
+      ctx.fillStyle=active?C.teal:C.line;ctx.fillRect(xx,1002,active?17:10,2);
+    }
+    ctx.fillStyle=C.teal;ctx.fillRect(x,998,10+7*(1-p),10);
+    spaced('120 BPM',1810,1004,13,C.mute,2,600,'right');
+  }
+  function photoCover(x,y,w,h,progress=1){
+    if(!photo)return;
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w*clamp(progress),h);ctx.clip();
+    const scale=Math.max(w/photo.width,h/photo.height),iw=photo.width*scale,ih=photo.height*scale;
+    ctx.filter='grayscale(1) contrast(1.12) brightness(.84)';ctx.drawImage(photo,x+(w-iw)/2,y+(h-ih)/2,iw,ih);ctx.filter='none';
+    ctx.fillStyle='rgba(7,9,11,.27)';ctx.fillRect(x,y,w*clamp(progress),h);
+    ctx.restore();
+  }
+  function common(t,left='A PERSONAL DOCUMENTARY',right='DRACO'){ctx.fillStyle=C.black;ctx.fillRect(0,0,W,H);topLabel(left,right,t);bottomBeat(t)}
+  function drawHook(t){
+    common(t,'A PERSONAL DOCUMENTARY','DRACO');
+    const p=clamp(t/2), pulse=beatPulse(t);
+    spaced('BEFORE THE WORLD KNOWS',110,402,26,C.teal,5,600);
+    word('This is a beginning.',110,516,84,C.ink,600);
+    word('Still becoming.',110,630,84,C.ink,600);
+    const x0=mix(1310,110,spring(p)),x1=1310;
+    line(110,744,x1,744,C.line,4);line(x0,744,x1,744,C.teal,4);
+    ctx.fillStyle=C.teal;ctx.fillRect(x0-5,737,10,14+6*pulse);
+    spaced('CURIOSITY  /  CODE  /  POSSIBILITY',110,820,14,C.mute,3,500);
+    // A single cursor begins the path that carries into every later scene.
+  }
+  function drawKineticType(t){
+    const q=clamp((t-2)/2),v=-480*Math.sin(Math.PI*q);
+    common(t,'01 / CURIOSITY','HOW THINGS WORK');
+    const y=495,lineY=mix(744,600,spring(q));
+    const slide=420*(1-expoOut(clamp(q*1.75)));
+    if(q<.26){
+      const morph=spring(q/.26),exit=460*morph;
+      ctx.save();ctx.beginPath();ctx.rect(100,330,1700,430);ctx.clip();
+      spaced('BEFORE THE WORLD KNOWS',110,402-exit,26,C.teal,5,600);
+      word('This is a beginning.',110,516-exit,84,C.ink,600);
+      word('Still becoming.',110,630-exit,84,C.ink,600);
+      word('CURIOSITY',110,900-405*morph,112,C.ink,800);
+      ctx.restore();
+    } else directionalWord('CURIOSITY',110+slide,y,112,C.ink,800,t,v);
+    // Strokes from the word form a common underline; it continues from the hook.
+    line(110,lineY,1310,lineY,C.teal,4);
+    ctx.fillStyle=C.teal;ctx.fillRect(105, lineY-7, 10, 14);
+    const reveal=clamp((q-.36)/.48);
+    if(reveal>0){
+      // BUILD replaces the word on the same baseline, arriving from the line's end.
+      const bx=mix(1490,110,spring(reveal));
+      directionalWord('BUILD',bx,724,112,C.teal,800,t,-v);
+      spaced('IDEAS INTO SOMETHING REAL',110,832,14,C.mute,3,500);
+    }
+    const points=7;
+    for(let i=0;i<points;i++){
+      const xx=110+i*72, stagger=clamp((q*4.2-i*.3));
+      if(stagger>0){ctx.fillStyle=i<Math.floor(q*4)?C.teal:C.line;ctx.fillRect(xx,935,11,11)}
+    }
+  }
+  function drawTimeline(t){
+    const q=clamp((t-4)/2), nodes=6, target=D_OUTLINE.map(([x,y])=>[960+x,560+y]);
+    const start=110,end=1310,baseY=600;
+    common(t,'02 / THE PATH','INTERESTS BECOME DIRECTION');
+    const pathP=spring(q);
+    const points=target.map((p,i)=>[mix(start+(end-start)*i/(target.length-1),p[0],pathP),mix(baseY,p[1],pathP)]);
+    ctx.beginPath();points.forEach((p,i)=>{if(!i)ctx.moveTo(...p);else ctx.lineTo(...p)});ctx.closePath();ctx.strokeStyle=C.teal;ctx.lineWidth=4;ctx.stroke();
+    ctx.fillStyle=C.teal;ctx.fillRect(points[0][0]-5,points[0][1]-7,10,14);
+    const labels=['CODE','GAMES','FINANCE','CREATION','UNSEEN WORK','GROWTH'];
+    for(let i=0;i<nodes;i++){
+      const [nx,curveY]=points[i+1];
+      const appear=clamp((q*4.1-i*.52));if(!appear)continue;
+      ctx.fillStyle=C.black;ctx.strokeStyle=C.teal;ctx.lineWidth=3;ctx.beginPath();ctx.arc(nx,curveY,10+4*beatPulse(t),0,Math.PI*2);ctx.fill();ctx.stroke();
+      const above=i%2===0, ly=curveY+(above?-52:58);
+      spaced(labels[i],nx,ly,14,appear>.7?C.ink:C.mute,2,600,'center');
+    }
+    if(q<.18){const exit=660*spring(q/.18),size=112-44*spring(q/.18);word('CURIOSITY',110-exit,495,size,C.ink,800);word('BUILD',110-exit,724,size,C.teal,800)}
+    spaced('A FEW DIFFERENT DIRECTIONS. ONE CURIOSITY.',960,914,15,C.mute,3,500,'center');
+  }
+  function project(x,y,z,angle,cx=960,cy=560){
+    const ca=Math.cos(angle),sa=Math.sin(angle),rx=x*ca+z*sa,rz=-x*sa+z*ca;
+    const perspective=1000/(1000+rz);
+    return [cx+rx*perspective,cy+y*perspective];
+  }
+  function drawExtrusion(t){
+    const q=clamp((t-6)/2),rot=mix(0,.78,spring(clamp(q*1.1))),depth=120*spring(clamp((q-.12)*1.4));
+    if(q<.015){drawTimeline(6);return}
+    common(t,'03 / FORM TAKES SHAPE','FROM FLAT TO BUILT');
+    const outer=D_OUTLINE,
+      inner=[[-92,-128],[0,-128],[102,-78],[125,0],[102,78],[0,128],[-92,128]];
+    function poly(points,z,color,stroke){ctx.beginPath();points.forEach((p,i)=>{const [x,y]=project(p[0],p[1],z,rot);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.closePath();ctx.fillStyle=color;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke()}}
+    // Extrude one monogram outline, then reshape its upper edge into the documentary ridge.
+    const outline=outer.map((p,i)=>i===3?[p[0],mix(p[1],-30,smooth(q))]:p);
+    for(let i=0;i<outline.length;i++){
+      const a=outline[i],b=outline[(i+1)%outline.length],z=depth;
+      const pa=project(a[0],a[1],0,rot),pb=project(b[0],b[1],0,rot),pbd=project(b[0],b[1],z,rot),pad=project(a[0],a[1],z,rot);
+      ctx.beginPath();ctx.moveTo(...pa);ctx.lineTo(...pb);ctx.lineTo(...pbd);ctx.lineTo(...pad);ctx.closePath();ctx.fillStyle=i%2?'#1b2528':C.teal;ctx.fill();
+    }
+    poly(outline,depth,'#152024',C.teal);
+    // Inner void of the D; gray fill keeps the extrusion readable without lighting effects.
+    const hole=inner.map((p,i)=>i===3?[p[0],mix(p[1],25,smooth(q))]:p);
+    poly(hole,depth,C.black,C.line);
+    for(let i=0;i<outer.length;i++){
+      const a=outer[i],b=outer[(i+1)%outer.length];line(...project(a[0],a[1],depth,rot),...project(b[0],b[1],depth,rot),'#9af1e8',2);
+    }
+    spaced('DRACO',960,882,17,C.mute,5,600,'center');
+  }
+  function drawInterface(t){
+    const q=clamp((t-8)/2),active=Math.min(5,Math.floor(q*6));
+    if(q<.015){drawExtrusion(8);return}
+    common(t,'04 / THE STORY SO FAR','CHAPTERS 01 — 06');
+    spaced('THE WORK IS STILL IN PROGRESS',110,245,15,C.teal,3,600);
+    word('A life, still unfolding.',110,335,66,C.ink,600);
+    const labels=[['01','A MIND BEYOND THE ORDINARY'],['02','THE WORLD OF CODE'],['03','WORLDS WITHIN GAMES'],['04','THE LANGUAGE OF MONEY'],['05','THE WORK NOBODY SEES'],['06','THE STORY IS NOT FINISHED']];
+    const x=110,y=435,rowH=76,progress=clamp(q*6,0,6);
+    line(x,y-26,1810,y-26,C.line,2);
+    labels.forEach((it,i)=>{
+      const reveal=clamp(progress-i);if(!reveal)return;
+      const yy=y+i*rowH;
+      line(x,yy+32,1810,yy+32,C.line,1);
+      spaced(it[0],x,yy,13,i<=active?C.teal:C.mute,2,600);
+      spaced(it[1],x+84,yy,20,i<=active?C.ink:C.mute,1.3,i===active?700:500);
+      if(i===active){ctx.fillStyle=C.teal;ctx.fillRect(1630,yy-5,Math.max(18,125*beatPulse(t)),3);spaced('NOW',1808,yy,12,C.teal,2,600,'right')}
+    });
+    line(110,912,1810,912,C.teal,3);
+    ctx.fillStyle=C.teal;ctx.fillRect(110,905,1700*clamp(q),14);
+  }
+  function drawReveal(t){
+    const q=clamp((t-10)/2);
+    if(q<.015){drawInterface(10);return}
+    const reveal=clamp((q-.015)/.985),wipe=expoOut(clamp(reveal*1.45));
+    ctx.fillStyle=C.black;ctx.fillRect(0,0,W,H);topLabel('05 / THE DOCUMENTARY','DRACO',t);bottomBeat(t);
+    const imgX=850,imgY=142,imgW=960,imgH=770;
+    photoCover(imgX,imgY,imgW,imgH,wipe);
+    // The interface rule becomes a vertical crop edge; no scene fade.
+    line(mix(110,imgX,wipe),142,mix(110,imgX,wipe),912,C.teal,3);
+    const textProgress=spring(clamp((reveal-.18)*1.4));
+    const tx=mix(110,145,textProgress);
+    spaced('A PERSONAL DOCUMENTARY',tx,276,14,C.teal,3,600);
+    word('The Documentary',tx,380,58,C.ink,700);
+    word('of an',tx,452,58,C.ink,700);
+    word('Unordinary One.',tx,540,58,C.ink,700);
+    line(tx,606,tx+450*textProgress,606,C.teal,3);
+    spaced('CURIOSITY. SETBACKS. GROWTH.',tx,678,13,C.mute,2.2,500);
+    word('Still becoming.',tx,760,25,C.ink,500);
+  }
+  function drawClimax(t){
+    const q=clamp((t-12)/2);
+    if(q<.015){drawReveal(12);return}
+    const p=spring(clamp((q-.015)*1.35));
+    ctx.fillStyle=C.black;ctx.fillRect(0,0,W,H);
+    // The prologue image window expands out of the previous shot into a full-frame cover.
+    const x=mix(850,0,p),y=mix(142,0,p),w=mix(960,W,p),h=mix(770,H,p);
+    photoCover(x,y,w,h,1);
+    ctx.fillStyle='rgba(7,9,11,.36)';ctx.fillRect(0,0,W,H);
+    topLabel('06 / TO BE CONTINUED','DRACO',t);bottomBeat(t);
+    const exit=spring(clamp(p/.44)),oldX=145-600*exit;
+    if(p<.44){
+      spaced('A PERSONAL DOCUMENTARY',oldX,276,14,C.teal,3,600);
+      word('The Documentary',oldX,380,58,C.ink,700);word('of an',oldX,452,58,C.ink,700);word('Unordinary One.',oldX,540,58,C.ink,700);
+      spaced('CURIOSITY. SETBACKS. GROWTH.',oldX,678,13,C.mute,2.2,500);word('Still becoming.',oldX,760,25,C.ink,500);
+    }
+    const arrive=spring(clamp((p-.2)/.53)),newX=mix(2050,960,arrive);
+    if(p>.2){
+      spaced('THE STORY IS STILL HIS TO SHAPE',newX,350,15,C.teal,3.2,600,'center');
+      word('Not a finished story.',newX,488,72,C.ink,600,'center');
+      word('A life still unfolding.',newX,590,72,C.ink,600,'center');
+      line(560,705,560+800*clamp((p-.2)/.8),705,C.teal,4);
+      spaced('THE DOCUMENTARY OF AN UNORDINARY ONE',newX,784,14,C.ink,3,600,'center');
+    }
+    const pulse=beatPulse(t);ctx.fillStyle=C.teal;ctx.fillRect(1350,700,8+10*pulse,8+10*pulse);
+  }
+  function drawEnd(t){
+    const q=clamp((t-14)/1),toTitle=expoOut(clamp(q*1.5)),toLoop=smooth(clamp((q-.48)/.52));
+    if(q<.015){drawClimax(14);return}
+    ctx.fillStyle=C.black;ctx.fillRect(0,0,W,H);
+    photoCover(0,0,W,H,1);
+    // A solid matte closes over the image before the end title resolves.
+    ctx.fillStyle=C.black;ctx.fillRect(0,0,W*clamp(q*2.4),H);
+    const x=mix(110,960,toTitle),align=toTitle>.72?'center':'left';
+    spaced('DRACO',x,420,16,C.teal,5,700,align);
+    word('A PERSONAL DOCUMENTARY',x,512,58,C.ink,700,align);
+    const width=1180*spring(q);line(370,612,370+width,612,C.teal,3);
+    // Resolve back into the exact opening composition on the final half-second.
+    if(toLoop>0){
+      ctx.fillStyle=`rgba(7,9,11,${toLoop})`;ctx.fillRect(0,0,W,H);
+      ctx.globalAlpha=toLoop;
+      spaced('A PERSONAL DOCUMENTARY',110,402,26,C.teal,5,600);
+      word('This is a beginning.',110,516,84,C.ink,600);
+      word('Still becoming.',110,630,84,C.ink,600);
+      line(110,744,1310,744,C.line,4);ctx.fillStyle=C.teal;ctx.fillRect(1305,737,10,14);
+      spaced('CURIOSITY  /  CODE  /  POSSIBILITY',110,820,14,C.mute,3,500);
+      ctx.globalAlpha=1;
+      topLabel('A PERSONAL DOCUMENTARY','DRACO',0);bottomBeat(0);
+    } else {topLabel('END TITLE','DRACO',t);bottomBeat(t)}
+  }
+  function seek(t){
+    if(!ready)return;
+    const time=((Number(t)%D)+D)%D;
+    if(Number(t)>=14.98){drawHook(0);return}
+    if(time<2)drawHook(time);
+    else if(time<4)drawKineticType(time);
+    else if(time<6)drawTimeline(time);
+    else if(time<8)drawExtrusion(time);
+    else if(time<10)drawInterface(time);
+    else if(time<12)drawReveal(time);
+    else if(time<14)drawClimax(time);
+    else drawEnd(time);
+  }
+  window.seek=seek;
+  window.ready=(async()=>{
+    photo=new Image();photo.src='../public/documentary-opening.webp';
+    await Promise.all([photo.decode(),document.fonts.ready]);ready=true;seek(0);return true;
+  })();
+
+})();
+</script>
+</body>
+</html>
