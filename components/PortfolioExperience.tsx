@@ -247,7 +247,7 @@ export default function PortfolioExperience() {
             </a>
           </div>
           <nav {...layer("nav-links", `site-nav${isMenuOpen ? " is-open" : ""}`)} id="site-navigation" aria-label="Main navigation">
-            <a href="#about" onClick={() => setIsMenuOpen(false)}>About</a>
+            <a href="/about" onClick={() => setIsMenuOpen(false)}>About</a>
             <a href="#work" onClick={() => setIsMenuOpen(false)}>Projects</a>
             <a href="/documentary" onClick={() => setIsMenuOpen(false)}>Documentary</a>
             <a href="/philosophy" onClick={() => setIsMenuOpen(false)}>Philosophy</a>

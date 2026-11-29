@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 
 const links = [
-  ["About", "/#about"],
+  ["About", "/about"],
   ["Projects", "/#work"],
   ["Documentary", "/documentary"],
   ["Philosophy", "/philosophy"],

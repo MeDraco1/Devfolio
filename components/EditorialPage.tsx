@@ -5,7 +5,7 @@ import SiteNavigation from "@/components/SiteNavigation";
 type EditorialPageProps = {
   children: React.ReactNode;
   video?: string;
-  kind: "documentary" | "philosophy" | "writing" | "skills" | "contact";
+  kind: "about" | "documentary" | "philosophy" | "writing" | "skills" | "contact";
 };
 
 export default function EditorialPage({ children, video, kind }: EditorialPageProps) {
@@ -17,7 +17,7 @@ export default function EditorialPage({ children, video, kind }: EditorialPagePr
       {children}
       <footer className="editorial-footer">
         <Link href="/">← Back to the portfolio</Link>
-        <span>Draco · {kind === "documentary" ? "The story so far" : kind === "skills" ? "Skills & technologies" : kind === "contact" ? "Contact" : "Notes & writing"}</span>
+        <span>Draco · {kind === "about" ? "About Draco" : kind === "documentary" ? "The story so far" : kind === "skills" ? "Skills & technologies" : kind === "contact" ? "Contact" : "Notes & writing"}</span>
       </footer>
     </div>
   );
